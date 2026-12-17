@@ -6,6 +6,7 @@ use App\Entity\Appointment;
 use App\Repository\AppointmentRepository;
 use App\Tests\AppointmentTrait;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\DatePoint;
 
@@ -65,6 +66,28 @@ final class AppointmentRepositoryTest extends KernelTestCase
 
         // Début inclus, fin exclue.
         $this->assertSame(['2027-01-05T08:00:00+00:00'], array_map(static fn (DatePoint $date): string => $date->format(\DATE_ATOM), $taken));
+    }
+
+    #[DataProvider('parisRanges')]
+    public function testTakenStartsReadsBoundsInParisAsTheSameInstants(string $startsAtUtc, string $fromParis, string $toParis, string $before): void
+    {
+        $this->createAppointment($startsAtUtc);
+        $this->createAppointment($before);
+
+        $taken = $this->repository()->takenStarts(new DatePoint($fromParis), new DatePoint($toParis));
+
+        // Les bornes à l'heure de Paris désignent des instants : le décalage avec l'UTC ne change pas le résultat.
+        $this->assertSame([(new DatePoint($startsAtUtc.' UTC'))->format(\DATE_ATOM)], array_map(static fn (DatePoint $date): string => $date->format(\DATE_ATOM), $taken));
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string, string}>
+     */
+    public static function parisRanges(): iterable
+    {
+        // 9 h à Paris : 8 h UTC en hiver, 7 h UTC en été. Le rendez-vous « avant » est une heure plus tôt, hors de la plage.
+        yield 'hiver' => ['2027-01-05 08:00', '2027-01-05 09:00 Europe/Paris', '2027-01-05 09:30 Europe/Paris', '2027-01-05 07:00'];
+        yield 'été' => ['2027-07-06 07:00', '2027-07-06 09:00 Europe/Paris', '2027-07-06 09:30 Europe/Paris', '2027-07-06 06:00'];
     }
 
     public function testAppointmentSurvivesAReloadWithItsCancellation(): void

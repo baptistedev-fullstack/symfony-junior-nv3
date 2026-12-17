@@ -7,15 +7,17 @@ use App\Booking\SlotCalendar;
 use App\DataFixtures\AppFixtures;
 use App\Entity\Appointment;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
 
 final class AppFixturesTest extends KernelTestCase
 {
-    public function testFixturesLoad(): void
+    #[DataProvider('startDays')]
+    public function testFixturesLoad(string $now): void
     {
         // Horloge figée : les créneaux proposés sont connus, la vérification ne dépend pas de l'heure du test.
-        $clock = new MockClock('2027-01-04 10:00 UTC');
+        $clock = new MockClock($now);
         $calendar = new SlotCalendar($clock);
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
 
@@ -31,6 +33,18 @@ final class AppFixturesTest extends KernelTestCase
             $this->assertNotNull($calendar->find(new Slot($appointment->getStartsAt())->key()), 'Chaque rendez-vous est sur un créneau proposé.');
             $this->assertStringEndsWith('@example.com', $appointment->getEmail());
         }
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function startDays(): iterable
+    {
+        yield 'lundi' => ['2027-01-04 10:00 UTC'];
+        yield 'samedi' => ['2027-01-02 10:00 UTC'];
+        yield 'dimanche' => ['2027-01-03 10:00 UTC'];
+        yield 'veille de l\'heure d\'été' => ['2027-03-27 10:00 UTC'];
+        yield 'veille de l\'heure d\'hiver' => ['2027-10-30 10:00 UTC'];
     }
 
     public function testFixturesAreTheSameEveryTime(): void

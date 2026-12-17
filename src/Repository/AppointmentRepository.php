@@ -24,6 +24,11 @@ class AppointmentRepository extends ServiceEntityRepository
      */
     public function takenStarts(DatePoint $from, DatePoint $to): array
     {
+        // La base garde l'heure UTC : des bornes données à l'heure de Paris seraient écrites telles quelles, décalées d'une ou deux heures.
+        $utc = new \DateTimeZone('UTC');
+        $from = $from->setTimezone($utc);
+        $to = $to->setTimezone($utc);
+
         /** @var list<array{startsAt: DatePoint}> $rows */
         $rows = $this->createQueryBuilder('a')
             ->select('a.startsAt')

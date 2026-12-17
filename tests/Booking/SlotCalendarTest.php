@@ -68,11 +68,10 @@ final class SlotCalendarTest extends TestCase
         $this->assertNotContains('2027-01-05 09:00', $times);
     }
 
-    #[DataProvider('summerTimeDays')]
-    public function testNineOClockStaysNineOClock(string $day, string $utc): void
+    #[DataProvider('timeChangeDays')]
+    public function testNineOClockStaysNineOClock(string $now, string $day, string $utc): void
     {
-        // Le passage à l'heure d'été a lieu le dimanche 28 mars 2027, au milieu de la période proposée.
-        $calendar = $this->calendarAt('2027-03-25 10:00 UTC');
+        $calendar = $this->calendarAt($now);
 
         $nineOClock = array_values(array_filter(
             $calendar->upcoming(),
@@ -84,12 +83,33 @@ final class SlotCalendarTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{string, string}>
+     * Passage à l'heure d'été le dimanche 28 mars 2027, à l'heure d'hiver le dimanche 31 octobre 2027 (journée de 25 heures).
+     *
+     * @return iterable<string, array{string, string, string}>
      */
-    public static function summerTimeDays(): iterable
+    public static function timeChangeDays(): iterable
     {
-        yield 'avant le changement' => ['2027-03-26', '20270326T080000Z'];
-        yield 'après le changement' => ['2027-03-29', '20270329T070000Z'];
+        yield 'avant l\'heure d\'été' => ['2027-03-25 10:00 UTC', '2027-03-26', '20270326T080000Z'];
+        yield 'après l\'heure d\'été' => ['2027-03-25 10:00 UTC', '2027-03-29', '20270329T070000Z'];
+        yield 'avant l\'heure d\'hiver' => ['2027-10-28 10:00 UTC', '2027-10-29', '20271029T070000Z'];
+        yield 'après l\'heure d\'hiver' => ['2027-10-28 10:00 UTC', '2027-11-01', '20271101T080000Z'];
+    }
+
+    public function testMidnightInParisInSummerIsAlreadyTomorrow(): void
+    {
+        // 22 h 30 UTC le 5 juillet : il est 0 h 30 le 6 à Paris (UTC+2), donc « demain » est le 7.
+        $times = $this->localTimes($this->calendarAt('2027-07-05 22:30 UTC'));
+
+        $this->assertSame('2027-07-07 09:00', $times[0]);
+        $this->assertNotContains('2027-07-06 09:00', $times);
+    }
+
+    public function testDayOfTheWinterTimeChangeStillHasTwelveSlots(): void
+    {
+        // Le lundi 1er novembre suit la journée de 25 heures : douze créneaux, 9 h à 16 h 30 locales.
+        $day = array_filter($this->localTimes($this->calendarAt('2027-10-31 10:00 UTC')), static fn (string $time): bool => str_starts_with($time, '2027-11-01'));
+
+        $this->assertCount(12, $day);
     }
 
     public function testFindReturnsAnOfferedSlot(): void
