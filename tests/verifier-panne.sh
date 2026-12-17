@@ -115,24 +115,28 @@ confirmations_en_file() {
            AND strpos(body, 'appointmentId\\\";i:$rendez_vous;') > 0"
 }
 
-# Nombre d'emails reçus par une adresse.
+# Écrit dans $emails le nombre d'emails reçus par une adresse. Échoue si Mailpit ne répond pas : ce n'est pas « 0 email ».
 compter_emails() {
-  curl --silent --fail --max-time 5 "$mailpit/api/v1/search?query=to:$1" | sed -n 's/.*"messages_count":\([0-9]*\).*/\1/p'
+  emails="$(curl --silent --show-error --fail --max-time 10 "$mailpit/api/v1/search?query=to:$1")" \
+    || echec "Mailpit ne répond pas sur $mailpit (code $? de curl)." "Voir : docker compose ps mailer"
+  emails="$(echo "$emails" | sed -n 's/.*"messages_count":\([0-9]*\).*/\1/p')"
+  [ -n "$emails" ] || echec "réponse de Mailpit illisible" "attendu : un nombre d'emails (messages_count)" "reçu    : aucun"
 }
 
 # attendre_email <adresse> <secondes au plus> : un seul email, et plus rien dans la file.
+# Le temps se compte depuis $debut, l'heure du redémarrage.
 attendre_email() {
-  debut=$(date +%s)
-  while recu="$(compter_emails "$1")"; [ "${recu:-0}" = 0 ]; do
+  while compter_emails "$1"; [ "$emails" = 0 ]; do
     [ $(($(date +%s) - debut)) -lt "$2" ] \
-      || echec "email pour $1" "attendu : reçu en moins de $2 secondes" "reçu    : ${recu:-aucune réponse de Mailpit}" \
+      || echec "email pour $1" "attendu : reçu en moins de $2 secondes" "reçu    : aucun" \
         "Voir : docker compose logs worker"
     sleep 1
   done
   echo "OK : email reçu en $(($(date +%s) - debut)) s, sans aucune commande"
   # Le worker retire le message juste après l'envoi.
   sleep 2
-  verifier "emails reçus" 1 "$(compter_emails "$1")"
+  compter_emails "$1"
+  verifier "emails reçus" 1 "$emails"
   verifier "confirmations encore en file" 0 "$(confirmations_en_file)"
 }
 
@@ -172,7 +176,13 @@ sleep 2
 verifier "confirmations en file après l'échec" 1 "$(confirmations_en_file)"
 
 echo "== 3. Serveur d'email redémarré =="
+debut=$(date +%s)
 docker compose start mailer 2> "$dossier/docker" < /dev/null || echec "mailer ne redémarre pas." "$(cat "$dossier/docker")"
+# Le seul moment où Mailpit a le droit de ne pas répondre.
+until curl --silent --fail --max-time 5 -o /dev/null "$mailpit/api/v1/info"; do
+  [ $(($(date +%s) - debut)) -lt 30 ] || echec "Mailpit ne répond pas 30 secondes après son redémarrage." "Voir : docker compose logs mailer"
+  sleep 1
+done
 attendre_email "$client" 120
 
 echo "== 4. Worker arrêté, puis redémarré =="
@@ -185,8 +195,10 @@ verifier "arrêt propre du worker" "exited 0" "$code_worker"
 client="$marque-worker@example.com"
 reserver "$second" "$client"
 sleep 3
-verifier "emails reçus sans worker" 0 "$(compter_emails "$client")"
+compter_emails "$client"
+verifier "emails reçus sans worker" 0 "$emails"
 verifier "confirmations en file sans worker" 1 "$(confirmations_en_file)"
+debut=$(date +%s)
 docker compose start worker 2> "$dossier/docker" < /dev/null || echec "worker ne redémarre pas." "$(cat "$dossier/docker")"
 attendre_email "$client" 60
 

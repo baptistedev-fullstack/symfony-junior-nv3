@@ -73,11 +73,13 @@ docker compose exec -T app php bin/console cache:pool:clear cache.rate_limiter >
 
 # requete <fichier du corps> <options de curl...> -> écrit le statut dans $statut et les en-têtes dans $dossier/entetes.
 # curl ne suit pas les redirections : on contrôle chaque réponse telle quelle.
+# L'adresse est le dernier argument. Un échec l'affiche sans ce qui suit « ? » : la signature d'un lien suffit
+# pour annuler, et les journaux de la CI sont publics.
 requete() {
   corps="$1"
   shift
   statut="$(curl --silent --show-error --max-time 10 -D "$dossier/entetes" -o "$corps" -w '%{http_code}' "$@")" \
-    || echec "curl a échoué (code $?) pour : $*"
+    || { code_curl=$?; adresse="${!#}"; echec "curl a échoué (code $code_curl) pour : ${adresse%%\?*}"; }
 }
 
 # Valeur d'un en-tête de la dernière réponse, sans retour chariot.
@@ -104,6 +106,8 @@ lire_calendrier() {
 
 verifier_creneau() {
   lire_calendrier
+  # Sans aucun créneau libre, la page est peut-être vide ou changée : elle ne prouve pas que celui-ci est pris.
+  [ -s "$dossier/libres" ] || echec "$1" "attendu : au moins un créneau libre dans le calendrier" "reçu    : aucun"
   if grep -qx "$2" "$dossier/libres"; then recu=libre; else recu=pris; fi
   verifier "$1" "$3" "$recu"
 }
@@ -116,18 +120,20 @@ reserver() {
     "$site/reserver/$1"
 }
 
-# Nombre d'emails reçus par une adresse.
+# Écrit dans $emails le nombre d'emails reçus par une adresse. Échoue si Mailpit ne répond pas : ce n'est pas « 0 email ».
 compter_emails() {
-  curl --silent --show-error --fail --max-time 10 "$mailpit/api/v1/search?query=to:$1" \
-    | sed -n 's/.*"messages_count":\([0-9]*\).*/\1/p'
+  emails="$(curl --silent --show-error --fail --max-time 10 "$mailpit/api/v1/search?query=to:$1")" \
+    || echec "Mailpit ne répond pas sur $mailpit (code $? de curl)." "Voir : docker compose ps mailer"
+  emails="$(echo "$emails" | sed -n 's/.*"messages_count":\([0-9]*\).*/\1/p')"
+  [ -n "$emails" ] || echec "réponse de Mailpit illisible" "attendu : un nombre d'emails (messages_count)" "reçu    : aucun"
 }
 
 # attendre_emails <adresse> <nombre>
 attendre_emails() {
   fin=$(($(date +%s) + attente_email))
-  while recu="$(compter_emails "$1")"; [ "$recu" != "$2" ]; do
+  while compter_emails "$1"; [ "$emails" != "$2" ]; do
     [ "$(date +%s)" -lt "$fin" ] \
-      || echec "email pour $1" "attendu : $2 au bout de $attente_email secondes au plus" "reçu    : ${recu:-aucune réponse de Mailpit}" \
+      || echec "email pour $1" "attendu : $2 au bout de $attente_email secondes au plus" "reçu    : $emails" \
         "Le worker tourne-t-il ? docker compose logs worker"
     sleep 1
   done
@@ -178,7 +184,7 @@ curl --silent --show-error --fail --max-time 10 -o "$dossier/email" "$mailpit/vi
 lien="$(tr -d '\r' < "$dossier/email" | grep -o 'https\{0,1\}://[^ ]*/annuler/[^ ]*' | head -n 1)"
 case "$lien" in
   "$site"/annuler/*_hash=?*) echo "OK : lien d'annulation sur $site" ;;
-  *) echec "lien d'annulation dans l'email" "attendu : $site/annuler/...&_hash=..." "reçu    : $(echo "$lien" | sed 's/_hash=.*/_hash=.../')" ;;
+  *) echec "lien d'annulation dans l'email" "attendu : $site/annuler/...&_hash=..." "reçu    : ${lien%%\?*}" ;;
 esac
 signature="${lien##*_hash=}"
 signature="${signature%%&*}"
