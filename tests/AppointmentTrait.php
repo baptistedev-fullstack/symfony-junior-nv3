@@ -39,4 +39,12 @@ trait AppointmentTrait
 
         return $entityManager->find(Appointment::class, $id);
     }
+
+    /**
+     * Le compteur du limiteur survit d'un test à l'autre : il est dans le cache, pas dans la base.
+     */
+    private function clearBookingLimit(): void
+    {
+        static::getContainer()->get('cache.rate_limiter')->clear();
+    }
 }

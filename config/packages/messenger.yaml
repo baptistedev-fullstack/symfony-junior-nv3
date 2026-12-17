@@ -6,18 +6,18 @@ messenger:
     transports:
         # https://symfony.com/doc/current/messenger.html#transport-configuration
         # auto_setup=0 (dans .env) : la table messenger_messages vient d'une migration, jamais d'une création au vol.
-        async: '%env(MESSENGER_TRANSPORT_DSN)%'
+        async:
+            dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+            # Nouvelles tentatives après 10 s, 30 s, 90 s, 4 min 30 et 10 min : une panne d'environ 17 minutes passe inaperçue.
+            retry_strategy:
+                max_retries: 5
+                delay: 10000
+                multiplier: 3
+                max_delay: 600000
         failed:
-            dsn: 'doctrine://default?queue_name=failed&auto_setup=0'
+            dsn: '%env(MESSENGER_FAILED_DSN)%'
             sign: true
 
     routing:
-        # Route your messages to the transports
-        # 'App\Message\YourMessage': async
-
-when@test:
-    messenger:
-        transports:
-            # En mémoire : les tests lisent la file avec MessengerAssertionsTrait, sans base ni worker.
-            async: 'in-memory://'
-            failed: 'in-memory://'
+        # La classe mère suffit pour les trois messages.
+        'App\Message\AppointmentMessage': async

@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../schema.json
+rate_limiter:
+    # Envois du formulaire de réservation, par adresse IP (voir BookingController).
+    booking:
+        policy: sliding_window
+        limit: 20
+        interval: '1 hour'

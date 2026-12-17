@@ -1,0 +1,9 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Rendez-vous enregistré - Prise de rendez-vous{% endblock %}
+
+{% block body %}
+    <h1>Rendez-vous enregistré.</h1>
+    <p>Vous recevrez un email de confirmation dans quelques minutes.</p>
+    <p><a href="{{ path('app_booking_index') }}">Retour aux créneaux</a></p>
+{% endblock %}

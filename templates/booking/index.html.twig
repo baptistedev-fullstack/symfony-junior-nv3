@@ -1,0 +1,26 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Choisissez un créneau - Prise de rendez-vous{% endblock %}
+
+{% block body %}
+    <h1>Choisissez un créneau.</h1>
+    <p>Heures de Paris.</p>
+
+    {# timezone=false : les dates sont déjà à l'heure de Paris, et Twig les convertirait en UTC. #}
+    {% for key, day in days %}
+        {% set date = day.date|format_datetime(pattern='EEEE d MMMM', timezone=false) %}
+        <section aria-labelledby="jour-{{ key }}">
+            <h2 id="jour-{{ key }}">{{ date }}</h2>
+            {% if day.slots is empty %}
+                <p>Complet ce jour-là.</p>
+            {% else %}
+                <ul class="slots">
+                    {% for slot in day.slots %}
+                        {% set time = slot.local|format_datetime(pattern="H 'h' mm", timezone=false) %}
+                        <li><a href="{{ path('app_booking_new', {slot: slot.key}) }}" aria-label="{{ date }}, {{ time }}">{{ time }}</a></li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </section>
+    {% endfor %}
+{% endblock %}
