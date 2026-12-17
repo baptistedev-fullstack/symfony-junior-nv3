@@ -13,7 +13,7 @@ rate_limiter:
     # souvent un expéditeur trop rapide. 30 par minute, rendus un par un : un seul worker n'attend jamais plus de 2 secondes.
     outgoing_email:
         policy: token_bucket
-        # La réserve de départ : cinq emails peuvent partir sans attendre.
+        # La réserve de départ : cinq emails peuvent partir sans attendre, donc environ 35 la première minute.
         limit: 5
         rate: { interval: '2 seconds', amount: 1 }
         # Plusieurs workers peuvent envoyer en même temps.

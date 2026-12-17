@@ -1,0 +1,164 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: app
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: '!ChangeMe!'
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -d app -U app"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # La base de la CI, jetable. Les tests utilisent app_test : Doctrine ajoute le suffixe _test.
+      DATABASE_URL: 'postgresql://app:!ChangeMe!@127.0.0.1:5432/app?serverVersion=16&charset=utf8'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Installer PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.5'
+          extensions: intl, pdo_pgsql
+          tools: composer
+          # pcov mesure la couverture des tests, plus vite que Xdebug.
+          coverage: pcov
+
+      - name: Repérer le cache Composer
+        id: composer-cache
+        run: |
+          dir=$(composer config cache-files-dir)
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+
+      - name: Restaurer le cache Composer
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Valider composer.json
+        run: composer validate --strict
+
+      - name: Installer les dépendances
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Linter la configuration YAML
+        run: php bin/console lint:yaml config
+
+      - name: Linter les templates Twig
+        run: php bin/console lint:twig templates
+
+      - name: Linter le conteneur
+        run: php bin/console lint:container
+
+      - name: Vérifier le style du code
+        run: vendor/bin/php-cs-fixer fix --dry-run --diff
+
+      # PHPStan lit le conteneur compilé en développement : il doit exister avant l'analyse.
+      - name: Chauffer le cache
+        run: php bin/console cache:warmup
+
+      - name: Analyser le code avec PHPStan
+        # La limite par défaut, 128 Mo, peut être dépassée.
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=512M
+
+      - name: Créer la base de test
+        run: php bin/console doctrine:database:create --env=test --if-not-exists
+
+      - name: Appliquer les migrations
+        run: php bin/console doctrine:migrations:migrate --env=test --no-interaction
+
+      # Sans --skip-sync : le mapping ET le schéma réel de PostgreSQL doivent s'accorder.
+      # La table messenger_messages n'est attendue que si la file est dans la base. En test, la file est en mémoire :
+      # cette variable ne vaut que pour cette étape, sinon les tests utiliseraient la vraie file.
+      - name: Valider le schéma contre PostgreSQL
+        env:
+          MESSENGER_TRANSPORT_DSN: 'doctrine://default?auto_setup=0'
+        run: php bin/console doctrine:schema:validate --env=test
+
+      - name: Lancer les tests avec la couverture
+        run: php bin/phpunit --coverage-clover var/coverage/clover.xml
+
+      - name: Vérifier le seuil de couverture
+        run: php tests/verifier-couverture.php var/coverage/clover.xml 90
+
+      - name: Auditer les dépendances PHP
+        run: composer audit
+
+  docker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Sans le worker : il a besoin des tables, créées juste après.
+      - name: Démarrer la base, le site et le serveur d'email
+        run: docker compose up -d --build --wait database app mailer
+
+      - name: Appliquer les migrations
+        run: docker compose exec -T app php bin/console doctrine:migrations:migrate --no-interaction
+
+      - name: Vérifier le schéma contre PostgreSQL
+        run: |
+          docker compose exec -T app php bin/console doctrine:schema:validate
+          docker compose exec -T app php bin/console doctrine:migrations:up-to-date
+
+      - name: Charger les fixtures dans PostgreSQL
+        run: docker compose exec -T app php bin/console doctrine:fixtures:load --no-interaction
+
+      - name: Démarrer le worker
+        run: docker compose up -d --wait worker
+
+      - name: Vérifier le site contre PostgreSQL
+        run: bash tests/verifier-postgresql.sh http://localhost:8080 http://localhost:8026
+
+      - name: Vérifier qu'une panne ne perd aucun email
+        run: bash tests/verifier-panne.sh http://localhost:8080 http://localhost:8026
+
+      - name: Préparer la base de test dans le conteneur
+        run: |
+          docker compose exec -T app php bin/console doctrine:database:create --env=test --if-not-exists
+          docker compose exec -T app php bin/console doctrine:migrations:migrate --env=test --no-interaction
+
+      - name: Lancer les tests dans le conteneur
+        run: docker compose exec -T app php bin/phpunit
+
+      # Les deux scripts ont supprimé ce qu'ils avaient créé : il reste les 6 rendez-vous des fixtures, et aucun email.
+      - name: Vérifier que les tests n'ont touché ni la base de l'application, ni le serveur d'email
+        run: |
+          count=$(docker compose exec -T database psql -U app -d app -tA -c 'SELECT count(*) FROM appointment')
+          test "$count" = "6"
+          count=$(docker compose exec -T database psql -U app -d app -tA -c 'SELECT count(*) FROM messenger_messages')
+          test "$count" = "0"
+          curl --silent --show-error --fail http://localhost:8026/api/v1/info | grep -q '"Messages":0,'
+
+      # Ni nom, ni adresse, ni lien signé dans ces journaux : seulement l'identifiant des rendez-vous.
+      - name: Afficher les journaux en cas d'échec
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Arrêter les conteneurs
+        if: always()
+        run: docker compose down -v
