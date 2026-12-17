@@ -19,7 +19,7 @@ class BookingData
     #[Assert\Sequentially([
         new Assert\NotBlank(message: 'Écrivez votre adresse email.'),
         new Assert\Length(max: 180, maxMessage: self::INVALID_EMAIL),
-        // La règle du navigateur : elle refuse les adresses sans domaine complet et les accents.
+        // La règle du navigateur, avec en plus un domaine complet : « lea@localhost » est refusée.
         new Assert\Email(message: self::INVALID_EMAIL, mode: Assert\Email::VALIDATION_MODE_HTML5),
         // La règle de Mailer : sans elle, « lea..martin@example.com » passerait ici et échouerait à l'envoi.
         new Assert\Email(message: self::INVALID_EMAIL, mode: Assert\Email::VALIDATION_MODE_STRICT),

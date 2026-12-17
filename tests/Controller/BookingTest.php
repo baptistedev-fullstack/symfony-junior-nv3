@@ -13,6 +13,9 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\MessengerAssertionsTrait;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\Lock\Key;
+use Symfony\Component\Lock\LockFactory;
+use Symfony\Component\Lock\Store\InMemoryStore;
 
 final class BookingTest extends WebTestCase
 {
@@ -254,6 +257,27 @@ final class BookingTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $this->post(self::VALID, $links[20], ['REMOTE_ADDR' => '192.0.2.7'] + self::SAME_ORIGIN);
         $this->assertResponseRedirects('/reservation-enregistree', 303);
+    }
+
+    /**
+     * Sans verrou, deux envois simultanés lisent le même compteur, et la limite est dépassée.
+     */
+    public function testLimitIsCountedUnderALock(): void
+    {
+        $store = new class extends InMemoryStore {
+            public int $saved = 0;
+
+            public function save(Key $key): void
+            {
+                parent::save($key);
+                ++$this->saved;
+            }
+        };
+        static::getContainer()->set('lock.default.factory', new LockFactory($store));
+
+        $this->post(self::VALID);
+        $this->assertResponseRedirects('/reservation-enregistree', 303);
+        $this->assertSame(1, $store->saved);
     }
 
     public function testIpv6NetworkSharesOneLimit(): void

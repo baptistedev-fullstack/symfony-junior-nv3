@@ -237,6 +237,10 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         ...<string, mixed>
  *     }>,
  * }
+ * @psalm-type LockConfig = Param|bool|string|array{
+ *     enabled?: bool|Param, // Resolved at compile time // Default: true
+ *     resources?: Param|string|array<Param|string|list<mixed>>,
+ * }
  * @psalm-type MessengerConfig = bool|array{
  *     enabled?: bool|Param, // Resolved at compile time // Default: true
  *     routing?: array<Param|string|list<scalar|Param|null>>,
@@ -497,7 +501,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     property_info?: PropertyInfoConfig,
  *     cache?: CacheConfig,
  *     web_link?: mixed,
- *     lock?: mixed,
+ *     lock?: LockConfig,
  *     semaphore?: mixed,
  *     messenger?: MessengerConfig,
  *     scheduler?: mixed,
@@ -1057,6 +1061,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     asset?: AssetConfig,
  *     validation?: ValidationConfig,
  *     translation?: TranslationConfig,
+ *     lock?: LockConfig,
  *     messenger?: MessengerConfig,
  *     type_info?: TypeInfoConfig,
  *     property_access?: PropertyAccessConfig,
@@ -1077,6 +1082,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         asset?: AssetConfig,
  *         validation?: ValidationConfig,
  *         translation?: TranslationConfig,
+ *         lock?: LockConfig,
  *         messenger?: MessengerConfig,
  *         type_info?: TypeInfoConfig,
  *         property_access?: PropertyAccessConfig,
@@ -1100,6 +1106,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         asset?: AssetConfig,
  *         validation?: ValidationConfig,
  *         translation?: TranslationConfig,
+ *         lock?: LockConfig,
  *         messenger?: MessengerConfig,
  *         type_info?: TypeInfoConfig,
  *         property_access?: PropertyAccessConfig,
@@ -1121,6 +1128,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         asset?: AssetConfig,
  *         validation?: ValidationConfig,
  *         translation?: TranslationConfig,
+ *         lock?: LockConfig,
  *         messenger?: MessengerConfig,
  *         type_info?: TypeInfoConfig,
  *         property_access?: PropertyAccessConfig,

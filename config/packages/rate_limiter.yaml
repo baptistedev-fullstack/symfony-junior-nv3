@@ -5,3 +5,6 @@ rate_limiter:
         policy: sliding_window
         limit: 20
         interval: '1 hour'
+        # Un envoi à la fois par adresse : sans verrou, des envois simultanés dépassent la limite.
+        # « auto », la valeur par défaut, ignorerait en silence un verrou absent.
+        lock_factory: lock.factory
