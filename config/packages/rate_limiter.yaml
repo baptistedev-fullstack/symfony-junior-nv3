@@ -8,3 +8,12 @@ rate_limiter:
         # Un envoi à la fois par adresse : sans verrou, des envois simultanés dépassent la limite.
         # « auto », la valeur par défaut, ignorerait en silence un verrou absent.
         lock_factory: lock.factory
+
+    # Emails envoyés par le worker, tous destinataires confondus (voir mailer.yaml) : un hébergeur d'email bloque
+    # souvent un expéditeur trop rapide.
+    outgoing_email:
+        policy: sliding_window
+        limit: 30
+        interval: '1 minute'
+        # Plusieurs workers peuvent envoyer en même temps.
+        lock_factory: lock.factory

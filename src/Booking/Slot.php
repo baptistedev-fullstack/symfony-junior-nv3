@@ -33,4 +33,22 @@ final readonly class Slot
     {
         return \DateTimeImmutable::createFromInterface($this->startsAt)->setTimezone(new \DateTimeZone(self::TIME_ZONE));
     }
+
+    /**
+     * « lundi 4 janvier 2027 », à l'heure de Paris.
+     */
+    public function date(): string
+    {
+        $formatter = new \IntlDateFormatter('fr', timezone: self::TIME_ZONE, pattern: 'EEEE d MMMM y');
+
+        return (string) $formatter->format($this->startsAt);
+    }
+
+    /**
+     * « 9 h 00 », à l'heure de Paris.
+     */
+    public function time(): string
+    {
+        return $this->local()->format('G \h i');
+    }
 }

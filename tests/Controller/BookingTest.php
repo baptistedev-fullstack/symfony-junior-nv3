@@ -35,7 +35,7 @@ final class BookingTest extends WebTestCase
     {
         self::mockTime('2027-01-04 10:00 UTC');
         $this->client = static::createClient();
-        $this->clearBookingLimit();
+        $this->clearRateLimits();
     }
 
     public function testBook(): void

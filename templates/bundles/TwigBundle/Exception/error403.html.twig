@@ -1,0 +1,9 @@
+{# Sur ce site, seul un lien d'annulation expiré répond 403 (voir CancellationController). #}
+{% extends 'base.html.twig' %}
+
+{% block title %}Lien expiré - Prise de rendez-vous{% endblock %}
+
+{% block body %}
+    <h1>Ce lien n'est plus valable : le rendez-vous a commencé.</h1>
+    <p><a href="{{ path('app_booking_index') }}">Voir les créneaux libres</a></p>
+{% endblock %}

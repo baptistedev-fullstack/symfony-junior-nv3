@@ -16,6 +16,12 @@ messenger:
                 max_delay: 600000
         failed:
             dsn: '%env(MESSENGER_FAILED_DSN)%'
+            # Par défaut, un message rejoué ici est supprimé après trois nouvelles tentatives : rejouer la file
+            # pendant la panne perdrait des emails. Avec ce nombre, il y reste jusqu'à l'envoi ou à « messenger:failed:remove ».
+            retry_strategy:
+                max_retries: 1000000
+                delay: 60000
+                multiplier: 1
             sign: true
 
     routing:

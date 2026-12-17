@@ -1,0 +1,9 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Rendez-vous annulé - Prise de rendez-vous{% endblock %}
+
+{% block body %}
+    <h1>Rendez-vous annulé.</h1>
+    <p>Vous recevrez un email d'annulation dans quelques minutes.</p>
+    <p><a href="{{ path('app_booking_index') }}">Choisir un autre créneau</a></p>
+{% endblock %}

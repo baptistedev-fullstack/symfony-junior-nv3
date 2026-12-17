@@ -1,0 +1,16 @@
+{# Styles dans les balises : beaucoup de messageries ignorent les feuilles de style. #}
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{{ email.subject }}</title>
+    </head>
+    <body style="margin: 0; padding: 16px; background: #ffffff; color: #1a1a1a; font-family: Arial, sans-serif; font-size: 16px; line-height: 1.5;">
+        <div style="max-width: 560px; margin: 0 auto; overflow-wrap: anywhere;">
+            <p>Bonjour {{ name }},</p>
+            {% block content %}{% endblock %}
+            <p>Cabinet Exemple</p>
+        </div>
+    </body>
+</html>

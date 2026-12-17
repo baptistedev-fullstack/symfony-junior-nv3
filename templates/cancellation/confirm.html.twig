@@ -1,0 +1,21 @@
+{# La question avant d'annuler, ou l'explication si c'est déjà fait. Sans nom ni adresse : un lien se transfère facilement. #}
+{% extends 'base.html.twig' %}
+
+{% set heading = cancelled ? 'Ce rendez-vous est déjà annulé.' : 'Annuler ce rendez-vous ?' %}
+
+{% block title %}{{ heading }} - Prise de rendez-vous{% endblock %}
+
+{% block body %}
+    <h1>{{ heading }}</h1>
+    <p>Rendez-vous du {{ slot.date }} à <span class="time">{{ slot.time }}</span>, heure de Paris.</p>
+
+    {% if cancelled %}
+        <p><a href="{{ path('app_booking_index') }}">Choisir un autre créneau</a></p>
+    {% else %}
+        {# Sans attribut action, le navigateur envoie le formulaire à l'adresse de la page, signature comprise. #}
+        <form method="post">
+            <button type="submit">Annuler le rendez-vous</button>
+        </form>
+        <p>Pour garder ce rendez-vous, fermez cette page.</p>
+    {% endif %}
+{% endblock %}

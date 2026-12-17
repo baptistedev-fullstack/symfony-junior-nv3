@@ -3,9 +3,11 @@
 namespace App\Booking;
 
 use App\Entity\Appointment;
+use App\Message\SendCancellation;
 use App\Message\SendConfirmation;
 use App\Message\SendReminder;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Clock\DatePoint;
@@ -13,7 +15,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
 
 /**
- * Enregistre le rendez-vous et met ses emails en file, dans une même transaction : tout est gardé, ou rien.
+ * Enregistre ou annule un rendez-vous et met ses emails en file, dans une même transaction : tout est gardé, ou rien.
  *
  * La file est une table de la même base, écrite par la même connexion. Avec un autre transport (Redis, RabbitMQ),
  * les messages partiraient même si la transaction était annulée.
@@ -57,5 +59,24 @@ final readonly class Booker
             // Hors de la transaction : elle est déjà annulée.
             throw new SlotTaken('Ce créneau a déjà un rendez-vous.', previous: $e);
         }
+    }
+
+    /**
+     * @return bool false si le rendez-vous était déjà annulé : rien ne change et aucun email n'est mis en file
+     */
+    public function cancel(Appointment $appointment): bool
+    {
+        return $this->entityManager->wrapInTransaction(function () use ($appointment): bool {
+            // Relit la ligne et la verrouille (SELECT ... FOR UPDATE). De deux annulations simultanées, la seconde
+            // attend ici la fin de la première, puis lit le rendez-vous déjà annulé.
+            $this->entityManager->refresh($appointment, LockMode::PESSIMISTIC_WRITE);
+            if (!$appointment->cancel(DatePoint::createFromInterface($this->clock->now()))) {
+                return false;
+            }
+
+            $this->bus->dispatch(new SendCancellation((int) $appointment->getId()));
+
+            return true;
+        });
     }
 }

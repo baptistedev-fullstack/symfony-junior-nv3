@@ -1,0 +1,9 @@
+{% extends 'email/base.txt.twig' %}
+
+{% block content %}
+Nous vous rappelons votre rendez-vous :
+{{ slot.date }} à {{ slot.time }}, heure de Paris.
+
+Vous ne pouvez pas venir ? Annulez ce rendez-vous :
+{{ cancel_url }}
+{% endblock %}

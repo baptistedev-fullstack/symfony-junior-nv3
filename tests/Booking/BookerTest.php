@@ -129,6 +129,76 @@ final class BookerTest extends KernelTestCase
         yield 'exactement 24 heures avant' => ['2027-01-04 09:00 Europe/Paris'];
     }
 
+    public function testCancellationIsSavedWithItsMessage(): void
+    {
+        $this->withDoctrineQueue(function (): void {
+            $appointment = $this->createAppointment();
+
+            $this->assertTrue(static::getContainer()->get(Booker::class)->cancel($appointment));
+
+            $this->assertTrue($this->findAppointment((int) $appointment->getId())?->isCancelled());
+            $this->assertSame(['SendCancellation'], array_column($this->queuedMessages(), 'type'));
+        });
+    }
+
+    public function testFailureCancelsNothing(): void
+    {
+        $this->withDoctrineQueue(function (): void {
+            $appointment = $this->createAppointment();
+            $bus = $this->busThatCalls(static function (): never {
+                throw new \RuntimeException('Panne juste après l\'envoi dans la file.');
+            });
+
+            try {
+                $this->bookerWith($bus)->cancel($appointment);
+                $this->fail('La panne devait remonter.');
+            } catch (\RuntimeException $e) {
+                $this->assertSame('Panne juste après l\'envoi dans la file.', $e->getMessage());
+            }
+
+            $this->assertSame(0, $this->countCancelled());
+            $this->assertSame([], $this->queuedMessages());
+        });
+    }
+
+    /**
+     * Les deux demandes ont lu le rendez-vous actif. La première l'annule ; la seconde doit s'en apercevoir.
+     */
+    public function testSecondOfTwoSimultaneousCancellationsAddsNoMessage(): void
+    {
+        $this->withDoctrineQueue(function (): void {
+            $readBefore = $this->createAppointment();
+            static::getContainer()->get(Connection::class)->executeStatement('UPDATE appointment SET cancelled_at = starts_at');
+            $this->assertFalse($readBefore->isCancelled());
+
+            $this->assertFalse(static::getContainer()->get(Booker::class)->cancel($readBefore));
+
+            $this->assertSame([], $this->queuedMessages());
+        });
+    }
+
+    /**
+     * Relire ne suffit pas : sans verrou, une autre demande peut encore annuler entre la relecture et l'écriture.
+     * PostgreSQL note dans xmax la transaction qui a verrouillé la ligne ; 0 veut dire qu'elle est libre.
+     */
+    public function testAppointmentIsLockedBeforeTheMessageIsQueued(): void
+    {
+        $this->withDoctrineQueue(function (): void {
+            $appointment = $this->createAppointment();
+            $connection = static::getContainer()->get(Connection::class);
+            $lockedBy = static fn (): int => (int) $connection->fetchOne('SELECT xmax::text::bigint FROM appointment');
+            $this->assertSame(0, $lockedBy());
+
+            $during = null;
+            $this->bookerWith($this->busThatCalls(static function () use (&$during, $lockedBy): void {
+                // L'annulation n'est pas encore écrite : seul un verrou peut remplir xmax.
+                $during = $lockedBy();
+            }))->cancel($appointment);
+
+            $this->assertGreaterThan(0, $during);
+        });
+    }
+
     /**
      * La variable est changée avant le démarrage du Kernel, et toujours remise : les autres tests gardent la file en mémoire.
      */
@@ -157,12 +227,42 @@ final class BookerTest extends KernelTestCase
         return ($booker ?? static::getContainer()->get(Booker::class))->book(new Slot(new DatePoint($startsAtUtc.' UTC')), $data);
     }
 
+    private function bookerWith(MessageBusInterface $bus): Booker
+    {
+        return new Booker(static::getContainer()->get(EntityManagerInterface::class), $bus, static::getContainer()->get(ClockInterface::class));
+    }
+
+    /**
+     * Le vrai bus, qui appelle $then juste après avoir mis le message en file.
+     */
+    private function busThatCalls(\Closure $then): MessageBusInterface
+    {
+        return new class(static::getContainer()->get(MessageBusInterface::class), $then) implements MessageBusInterface {
+            public function __construct(private readonly MessageBusInterface $bus, private readonly \Closure $then)
+            {
+            }
+
+            public function dispatch(object $message, array $stamps = []): Envelope
+            {
+                $envelope = $this->bus->dispatch($message, $stamps);
+                ($this->then)();
+
+                return $envelope;
+            }
+        };
+    }
+
     /**
      * En SQL : après une erreur, l'EntityManager est fermé.
      */
     private function countAppointments(): int
     {
         return (int) static::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM appointment');
+    }
+
+    private function countCancelled(): int
+    {
+        return (int) static::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM appointment WHERE cancelled_at IS NOT NULL');
     }
 
     /**

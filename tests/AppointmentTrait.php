@@ -41,9 +41,9 @@ trait AppointmentTrait
     }
 
     /**
-     * Le compteur du limiteur survit d'un test à l'autre : il est dans le cache, pas dans la base.
+     * Les compteurs des deux limiteurs (réservations et emails) survivent d'un test à l'autre : ils sont dans le cache, pas dans la base.
      */
-    private function clearBookingLimit(): void
+    private function clearRateLimits(): void
     {
         static::getContainer()->get('cache.rate_limiter')->clear();
     }

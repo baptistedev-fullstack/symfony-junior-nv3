@@ -1,0 +1,6 @@
+{% extends 'email/base.html.twig' %}
+
+{% block content %}
+    <p>Nous vous rappelons votre rendez-vous :<br><strong>{{ slot.date }} à {{ slot.time }}</strong>, heure de Paris.</p>
+    <p>Vous ne pouvez pas venir ? <a href="{{ cancel_url }}" style="color: #0b5cad;">Annuler ce rendez-vous</a></p>
+{% endblock %}
