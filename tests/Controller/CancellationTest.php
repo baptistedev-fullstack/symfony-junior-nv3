@@ -112,7 +112,8 @@ final class CancellationTest extends WebTestCase
             'id démesuré' => str_replace('/annuler/'.$appointment->getId().'?', '/annuler/99999999999999999999?', $link),
             'sans signature' => preg_replace('/&?_hash=[^&]+/', '', $link),
             'sans paramètre' => strtok($link, '?'),
-            'signature fausse' => preg_replace('/_hash=./', '_hash=_', $link),
+            // Un autre caractère que celui de départ : une signature sur 64 commence déjà par « _ ».
+            'signature fausse' => preg_replace_callback('/_hash=(.)/', static fn (array $m): string => '_hash='.('_' === $m[1] ? '-' : '_'), $link),
             'expiration modifiée' => preg_replace_callback('/_expiration=(\d+)/', static fn (array $m): string => '_expiration='.((int) $m[1] + 3600), $link),
             'expiration retirée' => preg_replace('/_expiration=\d+&?/', '', $link),
             'autre hôte' => str_replace('rendez-vous.example.com', 'pirate.example', $link),
