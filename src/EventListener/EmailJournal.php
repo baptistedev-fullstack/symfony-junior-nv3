@@ -9,7 +9,6 @@ use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Event\HandlerFailureEvent;
 use Symfony\Component\Messenger\Event\HandlerStartingEvent;
 use Symfony\Component\Messenger\Event\HandlerSuccessEvent;
-use Symfony\Component\Messenger\Exception\RecoverableExceptionInterface;
 
 /**
  * Écrit ce que devient chaque message : son type, l'identifiant du rendez-vous et la durée.
@@ -42,12 +41,7 @@ final class EmailJournal
     #[AsEventListener]
     public function onFailure(HandlerFailureEvent $event): void
     {
-        // Retenu par la limite d'envoi : ce n'est pas une panne.
-        if ($event->exception instanceof RecoverableExceptionInterface) {
-            $this->write('notice', $event->envelope, 'remis à plus tard après');
-        } else {
-            $this->write('warning', $event->envelope, 'échec après');
-        }
+        $this->write('warning', $event->envelope, 'échec après');
     }
 
     private function write(string $level, Envelope $envelope, string $outcome): void

@@ -5,13 +5,19 @@ namespace App\Tests\Mail;
 use App\Message\SendConfirmation;
 use App\Tests\AppointmentTrait;
 use App\Tests\FakeMailTransport;
+use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\NullLogger;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\MessengerAssertionsTrait;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\Stamp\ErrorDetailsStamp;
+use Symfony\Component\Messenger\Stamp\SentToFailureTransportStamp;
 use Symfony\Component\Messenger\Transport\Serialization\PhpSerializer;
 
 /**
@@ -122,6 +128,47 @@ final class OutageTest extends WebTestCase
         $this->assertSame(1, $this->mailServer->sent);
         $this->assertQueuedMessageCount(0, 'async');
         $this->assertQueuedMessageCount(0, 'failed');
+    }
+
+    /**
+     * Changer APP_SECRET est une opération normale : les messages déjà gardés doivent rester utilisables.
+     * Sur la vraie file : celle en mémoire ne lit ni n'écrit de signature.
+     */
+    #[DataProvider('serverStates')]
+    public function testKeptMessageSurvivesAChangeOfSecret(int $failures, int $sent, int $kept): void
+    {
+        $previous = [$_SERVER, $_ENV];
+        $_SERVER['MESSENGER_FAILED_DSN'] = $_ENV['MESSENGER_FAILED_DSN'] = 'doctrine://default?queue_name=failed&auto_setup=0';
+
+        try {
+            static::ensureKernelShutdown();
+            self::bootKernel();
+            $id = (int) $this->createAppointment()->getId();
+            static::getContainer()->get('messenger.transport.failed')->send(new Envelope(new SendConfirmation($id), [new SentToFailureTransportStamp('async')]));
+
+            $_SERVER['APP_SECRET'] = $_ENV['APP_SECRET'] = 'un-autre-secret';
+            static::ensureKernelShutdown();
+            $kernel = self::bootKernel();
+            static::getContainer()->set('logger', new NullLogger());
+            static::getContainer()->set('mailer.transports', $mailServer = new FakeMailTransport($failures));
+            $messageId = static::getContainer()->get(Connection::class)->fetchOne("SELECT id FROM messenger_messages WHERE queue_name = 'failed'");
+
+            (new CommandTester((new Application($kernel))->find('messenger:failed:retry')))->execute(['id' => [$messageId], '--force' => true]);
+
+            $this->assertSame($sent, $mailServer->sent);
+            $this->assertSame($kept, (int) static::getContainer()->get(Connection::class)->fetchOne("SELECT COUNT(*) FROM messenger_messages WHERE queue_name = 'failed'"));
+        } finally {
+            [$_SERVER, $_ENV] = $previous;
+        }
+    }
+
+    /**
+     * @return iterable<string, array{int, int, int}>
+     */
+    public static function serverStates(): iterable
+    {
+        yield 'serveur revenu : envoyé' => [0, 1, 0];
+        yield 'serveur encore en panne : gardé' => [\PHP_INT_MAX, 0, 1];
     }
 
     private function book(): void

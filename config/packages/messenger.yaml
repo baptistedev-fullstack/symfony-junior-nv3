@@ -8,6 +8,10 @@ messenger:
         # auto_setup=0 (dans .env) : la table messenger_messages vient d'une migration, jamais d'une création au vol.
         async:
             dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+            # La limite d'envoi des emails : le worker attend un peu entre deux messages, sans erreur.
+            # Le rate_limiter de Mailer n'est pas utilisé : il refuse l'envoi par une exception, et chaque refus compte
+            # comme une tentative. Après plusieurs refus, la première vraie panne envoyait le message dans « failed ».
+            rate_limiter: outgoing_email
             # Nouvelles tentatives après 10 s, 30 s, 90 s, 4 min 30 et 10 min : une panne d'environ 17 minutes passe inaperçue.
             retry_strategy:
                 max_retries: 5
@@ -16,13 +20,14 @@ messenger:
                 max_delay: 600000
         failed:
             dsn: '%env(MESSENGER_FAILED_DSN)%'
+            # Sans « sign: true » : après un changement d'APP_SECRET, Messenger refuserait la signature des messages
+            # gardés et les supprimerait. Ils ne contiennent qu'un identifiant, et « async » n'est pas signé non plus.
             # Par défaut, un message rejoué ici est supprimé après trois nouvelles tentatives : rejouer la file
             # pendant la panne perdrait des emails. Avec ce nombre, il y reste jusqu'à l'envoi ou à « messenger:failed:remove ».
             retry_strategy:
                 max_retries: 1000000
                 delay: 60000
                 multiplier: 1
-            sign: true
 
     routing:
         # La classe mère suffit pour les trois messages.

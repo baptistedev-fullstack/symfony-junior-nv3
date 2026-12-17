@@ -15,7 +15,13 @@ final class EmailNotSent extends \RuntimeException
      */
     public static function because(\Throwable $error): self
     {
-        $reason = preg_replace(['~https?://\S+~i', '~[^\s<>"]*@[^\s<>"]*~'], ['[lien masqué]', '[adresse masquée]'], $error->getMessage());
+        $reason = preg_replace([
+            '~https?://\S+~i',
+            // Un lien cité sans son début ; « %3D » est un « = » encodé.
+            '~_hash(?:=|%3D)\S+~i',
+            // lea@example.com, lea%40example.com et "lea martin"@example.com
+            '~(?:"[^"]*"|[^\s<>"]*)(?:@|%40)[^\s<>"]*~i',
+        ], ['[lien masqué]', '[signature masquée]', '[adresse masquée]'], $error->getMessage());
 
         return new self(\sprintf('%s : %s', (new \ReflectionClass($error))->getShortName(), $reason), (int) $error->getCode());
     }

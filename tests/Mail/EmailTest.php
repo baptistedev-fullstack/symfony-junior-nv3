@@ -50,7 +50,7 @@ final class EmailTest extends WebTestCase
         $this->assertEmailHeaderSame($email, 'From', 'Cabinet Exemple <rendez-vous@example.com>');
         $this->assertSame('Votre rendez-vous du mercredi 6 janvier 2027 à 9 h 00', $email->getSubject());
         foreach ([$this->htmlOf($email)->text(), (string) $email->getTextBody()] as $body) {
-            $this->assertStringContainsString('Léa Martin', $body);
+            $this->assertStringContainsString('Bonjour,', $body);
             $this->assertStringContainsString('mercredi 6 janvier 2027 à 9 h 00', $body);
             $this->assertStringContainsString('heure de Paris', $body);
         }
@@ -93,19 +93,30 @@ final class EmailTest extends WebTestCase
         yield 'été' => ['2027-07-06 07:00', 'mardi 6 juillet 2027 à 9 h 00'];
     }
 
-    public function testNameIsShownAsTextInTheHtmlVersion(): void
+    /**
+     * L'adresse n'est pas vérifiée : avec le nom dans l'email, n'importe qui ferait envoyer son texte à un inconnu.
+     */
+    public function testNameIsInNoEmail(): void
     {
-        $name = '<img src=x onerror=alert(1)> & Léa';
-        $this->book(name: $name);
+        $this->book(name: 'Gagnez sur https://pirate.example');
+        $id = $this->getQueuedMessages('async')[0]->getMessage()->appointmentId;
+        $this->assertSame('Gagnez sur https://pirate.example', $this->findAppointment($id)?->getName());
 
-        $this->consumeQueuedMessages('async');
+        foreach ([SendConfirmation::class, SendReminder::class, SendCancellation::class] as $message) {
+            static::getContainer()->get(MessageBusInterface::class)->dispatch(new $message($id));
+        }
+        // La confirmation de la réservation, puis un email de chaque type ; le rappel différé attend.
+        $this->assertSame(4, $this->consumeQueuedMessages('async'));
 
-        $email = $this->sentEmail();
-        $html = $this->htmlOf($email);
-        $this->assertCount(0, $html->filter('img'));
-        $this->assertStringContainsString($name, $html->text());
-        // La version texte n'est pas du HTML : rien n'y est échappé.
-        $this->assertStringContainsString($name, (string) $email->getTextBody());
+        $this->assertEmailCount(4);
+        foreach ($this->getMailerMessages() as $email) {
+            $this->assertInstanceOf(Email::class, $email);
+            $this->assertSame('', $email->getTo()[0]->getName());
+            foreach ([$email->getSubject(), $email->getHtmlBody(), $email->getTextBody(), $email->toString()] as $part) {
+                $this->assertStringNotContainsString('Gagnez', (string) $part);
+                $this->assertStringNotContainsString('pirate', (string) $part);
+            }
+        }
     }
 
     #[DataProvider('reminderTimes')]

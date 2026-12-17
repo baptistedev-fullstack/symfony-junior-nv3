@@ -9,11 +9,12 @@ rate_limiter:
         # « auto », la valeur par défaut, ignorerait en silence un verrou absent.
         lock_factory: lock.factory
 
-    # Emails envoyés par le worker, tous destinataires confondus (voir mailer.yaml) : un hébergeur d'email bloque
-    # souvent un expéditeur trop rapide.
+    # Emails envoyés par le worker, tous destinataires confondus (voir messenger.yaml) : un hébergeur d'email bloque
+    # souvent un expéditeur trop rapide. 30 par minute, rendus un par un : un seul worker n'attend jamais plus de 2 secondes.
     outgoing_email:
-        policy: sliding_window
-        limit: 30
-        interval: '1 minute'
+        policy: token_bucket
+        # La réserve de départ : cinq emails peuvent partir sans attendre.
+        limit: 5
+        rate: { interval: '2 seconds', amount: 1 }
         # Plusieurs workers peuvent envoyer en même temps.
         lock_factory: lock.factory

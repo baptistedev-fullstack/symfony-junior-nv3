@@ -3,3 +3,9 @@ router:
     # Configure how to generate URLs in non-HTTP contexts, such as CLI commands.
     # See https://symfony.com/doc/current/routing.html#generating-urls-in-commands
     default_uri: '%env(DEFAULT_URI)%'
+
+when@test:
+    router:
+        # L'adresse des liens envoyés par email, la même partout : une variable DEFAULT_URI de la machine, celle
+        # du worker par exemple, passerait avant .env.test.
+        default_uri: 'https://rendez-vous.example.com:8443'

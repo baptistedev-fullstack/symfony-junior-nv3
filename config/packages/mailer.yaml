@@ -7,8 +7,6 @@ mailer:
     transports:
         main:
             dsn: '%env(MAILER_DSN)%'
-            # Au-delà de la limite, l'envoi lève une exception : AppointmentMailer remet alors le message à plus tard.
-            rate_limiter: outgoing_email
 
     headers:
         # L'expéditeur de tous les emails, fixé une seule fois.

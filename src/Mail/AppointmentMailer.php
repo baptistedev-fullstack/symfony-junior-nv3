@@ -8,12 +8,11 @@ use App\Entity\Appointment;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\Exception\ExceptionInterface as MailerException;
 use Symfony\Component\Mailer\MailerInterface;
-use Symfony\Component\Messenger\Exception\RecoverableMessageHandlingException;
 use Symfony\Component\Mime\Exception\ExceptionInterface as MimeException;
-use Symfony\Component\RateLimiter\Exception\RateLimitExceededException;
+use Twig\Error\Error as TwigError;
 
 /**
- * Envoie un email à la personne qui a le rendez-vous. C'est le seul endroit qui connaît la limite d'envoi.
+ * Envoie un email à la personne qui a le rendez-vous. La limite d'envoi est sur la file : voir messenger.yaml.
  */
 final readonly class AppointmentMailer
 {
@@ -26,8 +25,7 @@ final readonly class AppointmentMailer
     /**
      * @param string $template Nom du gabarit dans templates/email, sans extension : les versions HTML et texte sont envoyées ensemble
      *
-     * @throws RecoverableMessageHandlingException La limite est atteinte : le message repart dans la file
-     * @throws EmailNotSent                        L'envoi a échoué : Messenger fera une nouvelle tentative
+     * @throws EmailNotSent L'envoi a échoué : Messenger fera une nouvelle tentative
      */
     public function send(Appointment $appointment, string $template, string $subject): void
     {
@@ -38,17 +36,11 @@ final readonly class AppointmentMailer
                 ->htmlTemplate("email/$template.html.twig")
                 ->textTemplate("email/$template.txt.twig")
                 ->context([
-                    'name' => $appointment->getName(),
+                    // Jamais le nom saisi : l'adresse n'est pas vérifiée, et n'importe qui ferait envoyer son texte à un inconnu.
                     'slot' => new Slot($appointment->getStartsAt()),
                     'cancel_url' => $this->cancellationLink->for($appointment),
                 ]));
-        } catch (RateLimitExceededException $e) {
-            // Sans cette conversion, chaque dépassement userait une nouvelle tentative, et des messages
-            // finiraient dans la file des échecs sans aucune panne. Le limiteur suit l'heure réelle, d'où time().
-            $delay = max(0, $e->getRetryAfter()->getTimestamp() - time()) * 1000;
-
-            throw new RecoverableMessageHandlingException('Limite d\'envoi atteinte.', previous: $e, retryDelay: $delay);
-        } catch (MailerException|MimeException $e) {
+        } catch (MailerException|MimeException|TwigError $e) {
             throw EmailNotSent::because($e);
         }
     }
