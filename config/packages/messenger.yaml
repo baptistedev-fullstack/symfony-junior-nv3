@@ -1,23 +1,24 @@
 # yaml-language-server: $schema=../schema.json
 messenger:
-    # Uncomment this (and the failed transport below) to send failed messages to this transport for later handling.
-    # failure_transport: failed
+    # Un message qui échoue après ses nouvelles tentatives est conservé dans « failed » au lieu d'être perdu.
+    failure_transport: failed
 
     transports:
         # https://symfony.com/doc/current/messenger.html#transport-configuration
-        # async: '%env(MESSENGER_TRANSPORT_DSN)%'
-        # failed:
-        #     dsn: 'doctrine://default?queue_name=failed'
-        #     sign: true
+        # auto_setup=0 (dans .env) : la table messenger_messages vient d'une migration, jamais d'une création au vol.
+        async: '%env(MESSENGER_TRANSPORT_DSN)%'
+        failed:
+            dsn: 'doctrine://default?queue_name=failed&auto_setup=0'
+            sign: true
         sync: 'sync://'
 
     routing:
         # Route your messages to the transports
         # 'App\Message\YourMessage': async
 
-# when@test:
-#    messenger:
-#        transports:
-#            # replace with your transport name here (e.g., my_transport: 'in-memory://')
-#            # For more Messenger testing tools, see https://github.com/zenstruck/messenger-test
-#            async: 'in-memory://'
+when@test:
+    messenger:
+        transports:
+            # En mémoire : les tests lisent la file avec MessengerAssertionsTrait, sans base ni worker.
+            async: 'in-memory://'
+            failed: 'in-memory://'
