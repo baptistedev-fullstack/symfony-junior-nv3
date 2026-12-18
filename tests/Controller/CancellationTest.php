@@ -79,6 +79,18 @@ final class CancellationTest extends WebTestCase
         $this->assertSelectorExists('a[href="/reserver/20270105T080000Z"]');
     }
 
+    public function testSignedAddressIsNeverSentAsReferer(): void
+    {
+        $appointment = $this->createAppointment();
+        $link = $this->linkFor($appointment);
+
+        // La page affichée, l'annulation, puis la page d'un rendez-vous déjà annulé.
+        foreach (['GET', 'POST', 'POST'] as $method) {
+            $this->client->request($method, $link);
+            $this->assertResponseHeaderSame('Referrer-Policy', 'no-referrer');
+        }
+    }
+
     public function testCancelTwice(): void
     {
         $appointment = $this->createAppointment();

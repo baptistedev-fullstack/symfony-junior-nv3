@@ -19,7 +19,8 @@ final readonly class SendCancellationHandler
     public function __invoke(SendCancellation $message): void
     {
         $appointment = $this->appointments->findUpcoming($message->appointmentId);
-        if (null === $appointment) {
+        // Le message ne vient que d'une annulation : un rendez-vous actif ici serait une erreur, et l'email mentirait.
+        if (null === $appointment || !$appointment->isCancelled()) {
             return;
         }
 

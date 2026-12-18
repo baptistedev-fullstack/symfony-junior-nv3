@@ -2,6 +2,7 @@
 
 namespace App\Tests\Mail;
 
+use App\Booking\Booker;
 use App\Entity\Appointment;
 use App\Message\AppointmentMessage;
 use App\Message\SendCancellation;
@@ -102,11 +103,16 @@ final class EmailTest extends WebTestCase
         $id = $this->getQueuedMessages('async')[0]->getMessage()->appointmentId;
         $this->assertSame('Gagnez sur https://pirate.example', $this->findAppointment($id)?->getName());
 
-        foreach ([SendConfirmation::class, SendReminder::class, SendCancellation::class] as $message) {
+        foreach ([SendConfirmation::class, SendReminder::class] as $message) {
             static::getContainer()->get(MessageBusInterface::class)->dispatch(new $message($id));
         }
         // La confirmation de la réservation, puis un email de chaque type ; le rappel différé attend.
-        $this->assertSame(4, $this->consumeQueuedMessages('async'));
+        $this->assertSame(3, $this->consumeQueuedMessages('async'));
+        // L'email d'annulation ne part que pour un rendez-vous vraiment annulé.
+        $appointment = $this->findAppointment($id);
+        $this->assertNotNull($appointment);
+        $this->assertTrue(static::getContainer()->get(Booker::class)->cancel($appointment));
+        $this->assertSame(1, $this->consumeQueuedMessages('async'));
 
         $this->assertEmailCount(4);
         foreach ($this->getMailerMessages() as $email) {
@@ -208,6 +214,8 @@ final class EmailTest extends WebTestCase
         yield 'confirmation, annulé' => [SendConfirmation::class, 'annulé'];
         yield 'confirmation, passé' => [SendConfirmation::class, 'passé'];
         yield 'confirmation, supprimé' => [SendConfirmation::class, 'supprimé'];
+        // Le message arrive, mais le rendez-vous n'est pas annulé : l'email mentirait.
+        yield 'annulation, rendez-vous actif' => [SendCancellation::class, 'actif'];
         yield 'annulation, passé' => [SendCancellation::class, 'passé'];
         yield 'annulation, supprimé' => [SendCancellation::class, 'supprimé'];
     }

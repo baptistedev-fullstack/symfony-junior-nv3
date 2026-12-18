@@ -82,6 +82,7 @@ Le protocole, l'hôte et le port sont signés aussi. `http://localhost:8080` et 
 - **Le lien lui-même.** Qui l'a peut annuler : une personne à qui l'email est transféré, ou qui lit l'écran. La page ne montre donc ni nom ni adresse email, seulement la date.
 - **Le contenu.** La signature prouve l'origine, elle ne cache rien. Le numéro et l'expiration se lisent dans l'adresse.
 - **`APP_SECRET`.** Qui le connaît fabrique tous les liens. La valeur de [.env.dev](../../.env.dev) est publique : elle ne sert qu'au développement. Changer le secret rend faux tous les liens déjà envoyés.
+- **L'en-tête `Referer`.** Un navigateur envoie souvent l'adresse de la page à une image ou à un script chargé depuis un autre site. La page n'en charge aucun aujourd'hui, mais [CancellationController](../../src/Controller/CancellationController.php) ajoute `Referrer-Policy: no-referrer` à ses réponses : une ressource externe ajoutée plus tard ne recevrait pas `_hash`.
 - **Les traces.** Une adresse s'écrit facilement dans un journal. FrankenPHP n'écrit pas les adresses visitées par défaut, et [tests/verifier-postgresql.sh](../../tests/verifier-postgresql.sh) vérifie que la signature n'est dans aucun journal.
 - **Le Profiler, en développement.** Il garde les adresses visitées dans `var/cache/dev/profiler/`, **liens signés compris**. Ne partagez pas ce dossier. Le Profiler n'existe pas en production.
 

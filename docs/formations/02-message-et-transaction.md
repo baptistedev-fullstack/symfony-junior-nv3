@@ -76,7 +76,7 @@ Le rappel d'un rendez-vous annulé reste en file jusqu'à son heure. Le chercher
 
 `return`, et non une exception : pour Messenger, le travail est fini. Une exception lancerait de nouvelles tentatives, pour rien.
 
-`findUpcoming()`, dans [AppointmentRepository](../../src/Repository/AppointmentRepository.php), écarte aussi un rendez-vous supprimé ou déjà commencé.
+`findUpcoming()`, dans [AppointmentRepository](../../src/Repository/AppointmentRepository.php), écarte aussi un rendez-vous supprimé ou déjà commencé. Le handler d'annulation fait l'inverse : il ne dit « Rendez-vous annulé » que si le rendez-vous l'est vraiment.
 
 ## À essayer
 
