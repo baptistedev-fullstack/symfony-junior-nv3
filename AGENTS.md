@@ -63,8 +63,9 @@ helpers replace a lot of setup code:
 These rules apply to comments, commit messages, docs and anything written for
 the team:
 
-- Write plain, factual English, because many readers aren't native speakers.
-  Write one idea per sentence and use verbs in their everyday sense. Repeat the
+- Write the docs, the comments, the interface and the commit messages in plain,
+  factual French, with its accents: this is a French training project. Write one
+  idea per sentence and use verbs in their everyday sense. Repeat the
   noun instead of using a pronoun that makes the reader look back.
 - State facts, not how good they are. Avoid words like "robust", "seamless",
   "powerful" or "simply", exclamation marks and emoji.
