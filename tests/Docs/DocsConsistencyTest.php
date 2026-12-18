@@ -51,6 +51,26 @@ class DocsConsistencyTest extends TestCase
         self::assertSame([], $broken, 'Liens relatifs cassés.');
     }
 
+    public function testDocsHideLocalPathsAndRealAddresses(): void
+    {
+        $found = [];
+        foreach ([...$this->markdownFiles(), self::ROOT.'/AGENTS.md'] as $file) {
+            $content = (string) file_get_contents($file);
+            if (str_contains($content, '/Users/')) {
+                $found[] = $this->fromRoot($file).' : chemin /Users/';
+            }
+            // Un domaine sans point, comme dans « when@test », n'est pas une adresse.
+            preg_match_all('/[\w.%+-]+@([\w-]+(?:\.[\w-]+)+)/u', $content, $matches);
+            foreach (array_unique($matches[1]) as $domain) {
+                if (!\in_array(strtolower($domain), ['example.com', 'example.org'], true)) {
+                    $found[] = $this->fromRoot($file).' : adresse en @'.$domain;
+                }
+            }
+        }
+
+        self::assertSame([], $found, 'Chemin local ou adresse email réelle dans la doc.');
+    }
+
     public function testAnchorsPointToAnExistingHeading(): void
     {
         $checked = 0;
