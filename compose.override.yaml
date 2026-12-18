@@ -3,10 +3,11 @@ services:
 ###> symfony/mailer ###
   mailer:
     image: axllent/mailpit:v1.35.1
-    # Ports publiés sur 127.0.0.1 seulement, choisis librement par Docker : `docker compose port mailer 8025` donne l'adresse.
+    # Les emails reçus se lisent sur http://localhost:8026. Le port 8025, habituel, peut servir à un autre projet.
+    # Le port SMTP est choisi librement par Docker : seul « symfony console », lancé hors de Docker, s'en sert.
     ports:
       - "127.0.0.1::1025"
-      - "127.0.0.1::8025"
+      - "127.0.0.1:8026:8025"
     environment:
       MP_SMTP_AUTH_ACCEPT_ANY: 1
       MP_SMTP_AUTH_ALLOW_INSECURE: 1

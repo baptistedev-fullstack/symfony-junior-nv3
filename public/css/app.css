@@ -1,0 +1,98 @@
+body {
+    max-width: 40rem;
+    margin: 0 auto;
+    padding: 1rem;
+    font-family: system-ui, sans-serif;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+label {
+    display: block;
+    font-weight: bold;
+}
+
+input,
+button {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.5rem;
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+/* Formulaire en cours d'envoi (public/js/single-submit.js) */
+button[aria-disabled="true"] {
+    cursor: wait;
+    opacity: 0.6;
+}
+
+/* Thème de formulaire (templates/form/theme.html.twig) */
+.field {
+    margin: 0 0 1rem;
+}
+
+.form-errors {
+    margin: 0.25rem 0;
+    padding: 0;
+    list-style: none;
+}
+
+.form-errors li,
+.alert {
+    padding: 0.5rem 1rem;
+    border-left: 4px solid #b00020;
+    background: #fdecea;
+    color: #7a0016;
+}
+
+.error-label {
+    font-weight: bold;
+}
+
+.field-invalid input {
+    border: 2px solid #b00020;
+}
+
+a {
+    color: #0b5cad;
+}
+
+a:focus-visible,
+input:focus-visible,
+button:focus-visible {
+    outline: 3px solid #0b5cad;
+    outline-offset: 2px;
+}
+
+/* « 9 h 00 » n'est jamais coupé en fin de ligne */
+.time,
+.slots a {
+    white-space: nowrap;
+}
+
+/* Calendrier : autant de créneaux par ligne que la largeur le permet */
+.slots {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.slots a {
+    display: block;
+    padding: 0.625rem 0;
+    border: 1px solid #0b5cad;
+    border-radius: 0.25rem;
+    text-align: center;
+    text-decoration: none;
+}
+
+.slots a:hover {
+    background: #e8f1fb;
+}

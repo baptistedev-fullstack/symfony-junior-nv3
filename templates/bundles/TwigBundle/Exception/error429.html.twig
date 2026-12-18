@@ -1,0 +1,10 @@
+{# Trop d'envois du formulaire depuis la même adresse IP (limiteur « booking »). #}
+{% extends 'base.html.twig' %}
+
+{% block title %}Trop de demandes - Prise de rendez-vous{% endblock %}
+
+{% block body %}
+    <h1>Trop de demandes.</h1>
+    <p>Votre rendez-vous n'est pas enregistré. Réessayez dans une heure.</p>
+    <p><a href="{{ path('app_booking_index') }}">Voir les créneaux libres</a></p>
+{% endblock %}

@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../schema.json
+rate_limiter:
+    # Envois du formulaire de réservation, par adresse IP (voir BookingController).
+    booking:
+        policy: sliding_window
+        limit: 20
+        interval: '1 hour'
+        # Un envoi à la fois par adresse : sans verrou, des envois simultanés dépassent la limite.
+        # « auto », la valeur par défaut, ignorerait en silence un verrou absent.
+        lock_factory: lock.factory
+
+    # Emails envoyés par le worker, tous destinataires confondus (voir messenger.yaml) : un hébergeur d'email bloque
+    # souvent un expéditeur trop rapide. 30 par minute, rendus un par un : un seul worker n'attend jamais plus de 2 secondes.
+    outgoing_email:
+        policy: token_bucket
+        # La réserve de départ : cinq emails peuvent partir sans attendre, donc environ 35 la première minute.
+        limit: 5
+        rate: { interval: '2 seconds', amount: 1 }
+        # Les workers d'un même conteneur, ou d'une même machine avec la Symfony CLI, partagent ce compteur et ce verrou.
+        # Dans Docker, chaque conteneur a son propre var/ et son propre /tmp : chacun compte de son côté.
+        lock_factory: lock.factory

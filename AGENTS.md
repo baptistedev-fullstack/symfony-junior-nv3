@@ -38,7 +38,9 @@ Messenger, Scheduler, RateLimiter, Workflow... Usually there is one, and
   exposes the env vars of the running containers, and `bin/console` alone
   doesn't see them. `symfony serve -d` starts a web server.
 - There's no need to clear the cache in dev: the kernel rebuilds what changed.
-- When something fails, read `var/log/dev.log` and the profiler (`/_profiler`
+- When something fails, read the logs (`docker compose logs app` or
+  `docker compose logs worker`, or the output of `symfony server:log` and of
+  the worker's terminal with the Symfony CLI) and the profiler (`/_profiler`
   lists the last requests) before changing code.
 - Makers (`bin/console make:*`) ask for missing arguments, and a
   non-interactive shell then waits forever. Pass all the arguments, with
@@ -63,8 +65,9 @@ helpers replace a lot of setup code:
 These rules apply to comments, commit messages, docs and anything written for
 the team:
 
-- Write plain, factual English, because many readers aren't native speakers.
-  Write one idea per sentence and use verbs in their everyday sense. Repeat the
+- Write the docs, the comments, the interface and the commit messages in plain,
+  factual French, with its accents: this is a French training project. Write one
+  idea per sentence and use verbs in their everyday sense. Repeat the
   noun instead of using a pronoun that makes the reader look back.
 - State facts, not how good they are. Avoid words like "robust", "seamless",
   "powerful" or "simply", exclamation marks and emoji.

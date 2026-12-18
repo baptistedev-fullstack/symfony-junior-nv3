@@ -1,0 +1,26 @@
+{# Le formulaire de réservation, ou l'explication si le créneau est déjà pris (form vaut alors null). #}
+{% extends 'base.html.twig' %}
+
+{# timezone=false : la date est déjà à l'heure de Paris. #}
+{% set date = slot.local|format_datetime(pattern='EEEE d MMMM', timezone=false) %}
+{% set time = slot.local|format_datetime(pattern="H 'h' mm", timezone=false) %}
+
+{% block title %}{{ form is null ? 'Créneau déjà pris' : 'Réserver le ' ~ date ~ ' à ' ~ time }} - Prise de rendez-vous{% endblock %}
+
+{% block body %}
+    {% if form is null %}
+        <h1>Créneau du {{ date }} à <span class="time">{{ time }}</span></h1>
+        <p class="alert" role="alert">Ce créneau n'est plus libre. Si vous venez de le réserver, regardez vos emails. Sinon, choisissez un autre créneau.</p>
+        <p><a href="{{ path('app_booking_index') }}">Voir les créneaux libres</a></p>
+    {% else %}
+        <h1>Réserver le {{ date }} à <span class="time">{{ time }}</span></h1>
+        <p>Heures de Paris.</p>
+
+        {{ form_start(form) }}
+            {{ form_widget(form) }}
+            <button type="submit">Réserver</button>
+        {{ form_end(form) }}
+
+        <p><a href="{{ path('app_booking_index') }}">Choisir un autre créneau</a></p>
+    {% endif %}
+{% endblock %}

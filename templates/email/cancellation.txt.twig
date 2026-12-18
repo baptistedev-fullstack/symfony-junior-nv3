@@ -1,0 +1,6 @@
+{% extends 'email/base.txt.twig' %}
+
+{% block content %}
+Votre rendez-vous est annulé :
+{{ slot.date }} à {{ slot.time }}, heure de Paris.
+{% endblock %}

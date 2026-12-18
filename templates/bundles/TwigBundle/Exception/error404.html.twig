@@ -1,0 +1,8 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Page introuvable - Prise de rendez-vous{% endblock %}
+
+{% block body %}
+    <h1>Cette page n'existe pas.</h1>
+    <p><a href="{{ path('app_booking_index') }}">Voir les créneaux libres</a></p>
+{% endblock %}
