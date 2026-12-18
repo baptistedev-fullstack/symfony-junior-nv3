@@ -26,7 +26,7 @@ docker compose up -d --wait worker
 1. Construire l'image, puis démarrer la base, le site et Mailpit. `--wait` attend qu'ils soient prêts.
 2. Créer les tables : les rendez-vous et la file des messages.
 3. Charger six rendez-vous de démonstration, dont un annulé. **Cette commande vide d'abord la table des rendez-vous.**
-4. Démarrer le worker, qui envoie les emails.
+4. Démarrer le worker, qui envoie les emails. `--wait` attend qu'il lise la file : sans les tables, la commande échoue.
 
 Les commandes 2 et 3 demandent une confirmation : répondez `yes`.
 

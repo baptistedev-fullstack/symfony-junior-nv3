@@ -20,7 +20,8 @@ services:
       - caddy_data:/data
       - caddy_config:/config
 
-  # Envoie les emails mis en file par le site. À démarrer après les migrations : sans la table messenger_messages, il s'arrête.
+  # Envoie les emails mis en file par le site. À démarrer après les migrations : sans la table messenger_messages,
+  # il s'arrête, et « up --wait » échoue.
   # Il garde l'ancien code en mémoire : après un changement, docker compose restart worker.
   worker:
     image: ${COMPOSE_PROJECT_NAME}-app
@@ -31,9 +32,15 @@ services:
     # Les mêmes variables que le site, et le même dossier de projet, donc le même APP_SECRET :
     # il signe ici les liens que le site vérifie.
     environment: *environment
-    # L'image contrôle sa santé par une adresse de son serveur web, absent ici.
+    # Le contrôle de l'image appelle le serveur web, absent ici. Celui-ci lit la file : sans base ou sans la table
+    # messenger_messages, il échoue. Sans aucun contrôle, certaines versions de Compose refusent « up --wait ».
     healthcheck:
-      disable: true
+      test: ["CMD", "php", "bin/console", "messenger:stats", "async"]
+      start_period: 30s
+      start_interval: 2s
+      interval: 30s
+      timeout: 10s
+      retries: 3
     depends_on:
       database:
         condition: service_healthy

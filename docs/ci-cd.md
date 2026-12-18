@@ -60,7 +60,7 @@ Il vérifie que le site et le worker marchent dans les conteneurs décrits par [
 | Appliquer les migrations | Crée les tables dans la base `app` | SQL refusé |
 | Vérifier le schéma contre PostgreSQL | `doctrine:schema:validate`, puis `doctrine:migrations:up-to-date` | Une migration manque |
 | Charger les fixtures dans PostgreSQL | **Vide la table des rendez-vous**, puis en crée six | Une donnée refusée |
-| Démarrer le worker | `docker compose up -d --wait worker` | Le worker s'arrête aussitôt |
+| Démarrer le worker | `docker compose up -d --wait worker`, qui attend que son contrôle de santé lise la file | Table `messenger_messages` absente, ou base injoignable |
 | Vérifier le site contre PostgreSQL | [tests/verifier-postgresql.sh](../tests/verifier-postgresql.sh) | Le site ou le worker ne fait pas ce qui est attendu |
 | Vérifier qu'une panne ne perd aucun email | [tests/verifier-panne.sh](../tests/verifier-panne.sh) | Un email est perdu, envoyé deux fois ou trop lent |
 | Préparer la base de test dans le conteneur | Crée `app_test` et ses tables | La base ne répond pas |

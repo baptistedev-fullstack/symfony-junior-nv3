@@ -41,7 +41,7 @@ docker compose exec app php bin/console doctrine:fixtures:load
 docker compose up -d --wait worker
 ```
 
-**Les migrations passent avant le worker.** Il lit la table `messenger_messages` dès son démarrage. Sans elle, il s'arrête, Docker le relance, et cela recommence. **`--wait` ne le signale pas** : l'essai a été fait, `docker compose up -d --wait` a réussi pendant que le worker redémarrait en boucle. Seuls `docker compose ps`, qui affiche `Restarting`, et `docker compose logs worker` le montrent. Le site, lui, peut démarrer sans les tables : il sert justement à lancer la migration.
+**Les migrations passent avant le worker.** Il lit la table `messenger_messages` dès son démarrage. Sans elle, il s'arrête, Docker le relance, et cela recommence. **`--wait` le signale**, grâce au [contrôle de santé du worker](#un-contrôle-de-santé-qui-lit-la-file) : l'essai a été fait, `docker compose up -d --wait worker` échoue en 3 secondes avec `container ... is unhealthy`. `docker compose ps` affiche alors `Restarting`, et `docker compose logs worker` donne l'erreur. Le site, lui, peut démarrer sans les tables : il sert justement à lancer la migration.
 
 `-d` rend la main, `--build` construit l'image, `--wait` attend que les services soient prêts. `fixtures:load` **vide la table des rendez-vous** avant de la remplir.
 
@@ -94,14 +94,27 @@ Cela vaut pour `src/`, `config/`, `templates/email/` et `.env`.
 
 `docker compose stop` envoie au worker un signal : « termine ton travail et arrête-toi ». PHP ne reçoit ce signal qu'avec l'extension `pcntl`, absente de l'image FrankenPHP. Le [Dockerfile](../Dockerfile) l'ajoute. Sans elle, Docker attend 10 secondes, puis tue le worker. Un envoi en cours pourrait alors partir deux fois, voir [la fiche 6](formations/06-pannes-et-nouvelles-tentatives.md#un-email-peut-partir-deux-fois).
 
-### Pas de contrôle de santé
+### Un contrôle de santé qui lit la file
 
 ```yaml
     healthcheck:
-      disable: true
+      test: ["CMD", "php", "bin/console", "messenger:stats", "async"]
+      start_period: 30s
+      start_interval: 2s
+      interval: 30s
+      timeout: 10s
+      retries: 3
 ```
 
-L'image FrankenPHP vérifie sa santé en appelant son serveur web. Le worker n'en a pas : il serait toujours déclaré en mauvaise santé. `docker compose ps` dit donc seulement qu'il tourne. Pour savoir s'il travaille, lisez son journal.
+L'image FrankenPHP vérifie sa santé en appelant son serveur web. Le worker n'en a pas : ce contrôle-là échouerait toujours. Il est remplacé par `messenger:stats`, qui compte les messages de la file `async`. La commande échoue si la base ne répond pas ou si la table `messenger_messages` manque : ce sont justement les causes de la boucle de redémarrage.
+
+Au démarrage, Docker essaie toutes les 2 secondes pendant 30 secondes au plus (`start_interval`, `start_period`). Ensuite, il essaie toutes les 30 secondes, et déclare le worker en mauvaise santé après 3 échecs. Chaque essai démarre Symfony, une fraction de seconde.
+
+Il n'est pas facultatif. Avec `disable: true`, la version de Compose des runners GitHub refuse `docker compose up -d --wait worker` (`has no healthcheck configured`), alors que Compose v5.5.1 l'accepte.
+
+Ce contrôle dit que le worker peut lire la file, pas qu'il envoie les emails. Pour cela, lisez son journal.
+
+Après une panne de la base, le worker s'arrête et Docker le relance avec un délai croissant. Pendant ce temps, `docker compose up -d --wait` échoue tout de suite. L'essai a été fait : base redémarrée, le worker était de nouveau en bonne santé 20 secondes plus tard, sans commande.
 
 ## Le montage du projet et les volumes anonymes
 
