@@ -38,7 +38,9 @@ Messenger, Scheduler, RateLimiter, Workflow... Usually there is one, and
   exposes the env vars of the running containers, and `bin/console` alone
   doesn't see them. `symfony serve -d` starts a web server.
 - There's no need to clear the cache in dev: the kernel rebuilds what changed.
-- When something fails, read `var/log/dev.log` and the profiler (`/_profiler`
+- When something fails, read the logs (`docker compose logs app` or
+  `docker compose logs worker`, or the output of `symfony server:log` and of
+  the worker's terminal with the Symfony CLI) and the profiler (`/_profiler`
   lists the last requests) before changing code.
 - Makers (`bin/console make:*`) ask for missing arguments, and a
   non-interactive shell then waits forever. Pass all the arguments, with

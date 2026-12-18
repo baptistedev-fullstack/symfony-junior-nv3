@@ -5,7 +5,7 @@
 Un **lien signé** contient une preuve que le site l'a fabriqué :
 
 ```text
-http://localhost:8080/annuler/7?_expiration=1798731000&_hash=nmJ-QJi8bmwS…
+http://localhost:8080/annuler/7?_expiration=…&_hash=…
 ```
 
 `_hash` est la **signature**. Elle est calculée à partir de l'adresse et de `APP_SECRET`, que seul le site connaît. Changez un caractère de l'adresse : la signature ne correspond plus. `_expiration` est l'heure limite, en secondes depuis 1970.

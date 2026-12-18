@@ -65,7 +65,7 @@ Les rendez-vous et les messages en file sont gardés. Les emails reçus par Mail
 
 ## Démarrage avec la Symfony CLI
 
-Ici, PHP tourne sur votre machine. Docker ne sert qu'à la base et à Mailpit. Si vous avez démarré le site avec Docker, arrêtez-le d'abord avec `docker compose down`.
+Ici, PHP tourne sur votre machine. Docker ne sert qu'à la base et à Mailpit. Si vous avez démarré le site avec Docker, arrêtez-le d'abord avec `docker compose down`. Sinon, le worker de Docker continue de tourner : il lit la même file que le vôtre, et envoie une partie des emails avec des liens vers `http://localhost:8080`. L'essai a été fait : sur quatre réservations, deux liens menaient au mauvais site.
 
 ```bash
 composer install

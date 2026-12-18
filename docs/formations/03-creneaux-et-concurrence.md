@@ -76,13 +76,13 @@ La ligne est relue avec `SELECT … FOR UPDATE`. La seconde demande attend la fi
 
 Sans limite, n'importe qui pourrait réserver tous les créneaux, ou faire envoyer des emails à un inconnu. `#[RateLimit]`, sur la méthode `new()`, refuse le 21e envoi en une heure avec une réponse **429**. Les envois refusés comptent aussi.
 
-**La clé** dit qui l'on compte. Par défaut, Symfony prend l'adresse IP et le chemin de la page. Le créneau est dans le chemin : chaque créneau aurait eu sa propre limite. Le projet ne garde que l'adresse IP.
+**La clé** dit qui l'on compte. Par défaut, Symfony prend l'adresse IP et le chemin de la page. Le créneau est dans le chemin : chaque créneau aurait eu sa propre limite. Le projet ne garde que l'adresse IP. Une adresse IPv6 compte par réseau `/64`, grâce à `IpUtils::anonymize()` : une même box internet peut changer librement les derniers chiffres de son adresse.
 
 **Le verrou** rend le compteur exact. Il a le même défaut que les créneaux : lire, ajouter un, écrire. La ligne `lock_factory: lock.factory` fait passer les envois d'une même adresse un par un. L'essai a été fait avec 60 envois simultanés : 20 acceptés avec le verrou, 26 à 30 sans lui.
 
 Cette protection a trois limites :
 
-- **Une seule machine.** `LOCK_DSN=flock`, dans [.env](../../.env), verrouille un fichier du disque. Le compteur est aussi sur le disque, dans `var/share/`. Avec plusieurs serveurs web, chacun compterait de son côté : il faudrait un verrou et un compteur partagés, dans Redis par exemple.
+- **Une seule machine.** `LOCK_DSN=flock`, dans [.env](../../.env), verrouille un fichier du disque : un petit fichier vide par adresse IP, dans le dossier temporaire du système. Le compteur est aussi sur le disque, dans `var/share/`. Avec plusieurs serveurs web, chacun compterait de son côté : il faudrait un verrou et un compteur partagés, dans Redis par exemple.
 - **Derrière un proxy**, un serveur placé devant le site, Symfony voit l'adresse du proxy. Tous les visiteurs partagent alors la même limite. Il faut déclarer ce proxy avec [`trusted_proxies`](https://symfony.com/doc/8.2/deployment/proxies.html). N'y mettez que vos propres serveurs : sinon, un visiteur choisirait lui-même l'adresse que le site voit.
 - **Derrière le même réseau**, des personnes différentes ont la même adresse, donc la même limite.
 

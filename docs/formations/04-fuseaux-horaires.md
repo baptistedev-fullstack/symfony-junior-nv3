@@ -38,7 +38,7 @@ La règle du projet tient en une ligne : **UTC en base, Paris à l'écran.**
 | Lundi 4 janvier 2027, 9 h | `2027-01-04 08:00:00` |
 | Mardi 6 juillet 2027, 9 h | `2027-07-06 07:00:00` |
 
-Les horaires du cabinet sont des heures de Paris. Un calcul en UTC ouvrirait à 10 h en été.
+Les horaires du cabinet sont des heures de Paris. Un calcul en UTC ouvrirait à 10 h en hiver et à 11 h en été, heures de Paris.
 
 ### Avancer d'un jour n'est pas avancer de 24 heures
 

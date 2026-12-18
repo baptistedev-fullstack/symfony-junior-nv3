@@ -89,7 +89,7 @@ docker compose exec app php bin/console doctrine:fixtures:load
 
 **La seconde commande vide la table des rendez-vous**, y compris ceux que vous avez pris. Elle demande confirmation, et la réponse par défaut est non. Elle crée six rendez-vous, dont un annulé. Les données sont dans [AppFixtures](../src/DataFixtures/AppFixtures.php).
 
-**Elle ne vide pas la file**, car `messenger_messages` n'a pas d'entité. Les anciens rappels y restent, avec le numéro de rendez-vous supprimés. Ce n'est pas grave : le handler ne trouve pas le rendez-vous et n'envoie rien. Les nouveaux rendez-vous ont d'autres numéros, car le compteur de PostgreSQL continue sa route. Pour vider aussi la file :
+**Elle ne vide pas la file**, car `messenger_messages` n'a pas d'entité. Les anciens rappels y restent, avec les numéros des rendez-vous supprimés. Ce n'est pas grave : le handler ne trouve pas le rendez-vous et n'envoie rien. Les nouveaux rendez-vous ont d'autres numéros, car le compteur de PostgreSQL continue sa route. Pour vider aussi la file :
 
 ```bash
 docker compose exec database psql -U app -d app -c "DELETE FROM messenger_messages"

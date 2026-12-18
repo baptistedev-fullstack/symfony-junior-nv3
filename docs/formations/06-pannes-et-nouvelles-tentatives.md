@@ -43,7 +43,7 @@ Les durées sont en millisecondes. Chaque délai est le triple du précédent, s
 
 Messenger change les premiers délais de 10 % au plus, au hasard, pour que tous les messages ne reviennent pas ensemble. L'essai complet a été fait : serveur arrêté, le message est arrivé dans `failed` au bout de 16 min 36.
 
-**Un email peut donc arriver longtemps après la fin de la panne.** Un message qui vient d'échouer pour la quatrième fois attend 4 min 30, même si le serveur revient la seconde d'après. Le worker ne sait pas que le serveur est revenu : il le découvre à l'essai suivant.
+**Un email peut donc arriver longtemps après la fin de la panne.** Si le serveur revient juste après le cinquième échec, le message attend encore 10 minutes avant le sixième essai : c'est la pire attente. Le worker ne sait pas que le serveur est revenu : il le découvre à l'essai suivant.
 
 ### La file des échecs
 
@@ -59,6 +59,12 @@ Sans cette ligne, Messenger **supprime** le message après le dernier échec. Av
 | `messenger:failed:retry --force` | Les rejoue tous, une fois |
 | `messenger:failed:retry 12` | Rejoue le message 12, après une question |
 | `messenger:failed:remove 12` | Supprime le message 12 |
+
+### Une adresse que Mailer refuserait ne doit pas entrer
+
+Certaines adresses passent la règle du navigateur, mais pas celle de Mailer : `lea..martin@example.com`, avec deux points de suite, en est une. Acceptée par le formulaire, elle échouerait à chaque essai, puis attendrait dans `failed` un envoi qui ne réussira jamais.
+
+[BookingData](../../src/Booking/BookingData.php) applique donc deux règles l'une après l'autre : celle du navigateur (`VALIDATION_MODE_HTML5`), puis celle de Mailer (`VALIDATION_MODE_STRICT`). L'adresse est refusée dès le formulaire, avec une réponse 422, et la personne peut la corriger.
 
 ### Pourquoi `failed` a sa propre stratégie
 
