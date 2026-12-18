@@ -78,7 +78,7 @@ Mailpit garde ses emails en mémoire. Ils disparaissent dès que son conteneur s
     build: .
 ```
 
-Les deux services portent le même nom d'image : elle n'est construite qu'une fois. Seule la commande change. Ils reçoivent aussi les mêmes variables, grâce à `*environment`, et lisent les mêmes fichiers `.env`. C'est nécessaire : le worker **signe** les liens d'annulation avec `APP_SECRET`, et le site les **vérifie** avec le même secret.
+`COMPOSE_PROJECT_NAME` n'est écrit dans aucun fichier : Compose v2 le remplit lui-même avec le nom du dossier, ou avec la valeur de `-p`. Dans le dossier `Junior-Nv3`, l'image s'appelle donc `junior-nv3-app`. Les deux services portent le même nom d'image : elle n'est construite qu'une fois. Seule la commande change. Ils reçoivent aussi les mêmes variables, grâce à `*environment`, et lisent les mêmes fichiers `.env`. C'est nécessaire : le worker **signe** les liens d'annulation avec `APP_SECRET`, et le site les **vérifie** avec le même secret.
 
 ### Le redémarrer après un changement de code
 

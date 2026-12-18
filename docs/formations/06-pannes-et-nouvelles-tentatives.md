@@ -111,10 +111,11 @@ Symfony 8.2 permet de placer cette limite à deux endroits :
 
 Le premier choix semble naturel, mais c'est un piège. Pour Messenger, une exception est un échec : **chaque refus use une nouvelle tentative**. Dans nos essais, sur 8 envois rapprochés, un message a fini dans `failed` sans aucune panne. Même en demandant à Messenger de réessayer sans fin, le compteur augmente : à la première vraie panne, le message part tout de suite dans `failed`. Sur 12 messages et une panne de 2 min 30, 4 ont fini ainsi. Avec la limite sur la file, les 12 sont arrivés.
 
-Ce choix a deux conséquences :
+Ce choix a trois conséquences :
 
 - Un message qui n'envoie rien, comme le rappel d'un rendez-vous annulé, attend aussi son tour.
 - **`messenger:failed:retry` et `messenger:consume failed` ne passent pas par cette limite** : ils lisent `failed`, pas `async`. Si beaucoup de messages attendent, rejouez-les par petits groupes, en donnant leurs numéros.
+- **Le compteur est dans `var/`.** Les workers d'un même conteneur, ou d'une même machine avec la Symfony CLI, le partagent. Dans Docker, chaque conteneur a son propre `var/` : deux conteneurs `worker` enverraient chacun 30 emails par minute.
 
 ### Un email peut partir deux fois
 

@@ -16,5 +16,6 @@ rate_limiter:
         # La réserve de départ : cinq emails peuvent partir sans attendre, donc environ 35 la première minute.
         limit: 5
         rate: { interval: '2 seconds', amount: 1 }
-        # Plusieurs workers peuvent envoyer en même temps.
+        # Les workers d'un même conteneur, ou d'une même machine avec la Symfony CLI, partagent ce compteur et ce verrou.
+        # Dans Docker, chaque conteneur a son propre var/ et son propre /tmp : chacun compte de son côté.
         lock_factory: lock.factory

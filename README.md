@@ -2,7 +2,7 @@
 
 Huitième niveau du parcours de formation Symfony, et troisième du palier Junior. Le site propose des créneaux. On en réserve un avec son nom et son adresse email. Un email confirme le rendez-vous, un autre le rappelle la veille, et un lien permet de l'annuler.
 
-Le but n'est pas l'agenda, mais **le travail en arrière-plan**. La page n'envoie aucun email : elle écrit un message dans une file, et répond. Un autre programme, le **worker**, lit la file et envoie les emails. Arrêtez le serveur d'email : on peut toujours réserver, et l'email part quand le serveur revient.
+Le but n'est pas l'agenda, mais **le travail en arrière-plan**. La page n'envoie aucun email : elle écrit un message dans une file, et répond. Un autre programme, le **worker**, lit la file et envoie les emails. Arrêtez le serveur d'email : on peut toujours réserver. Si le serveur revient en moins de 17 minutes environ, l'email part tout seul ; après, il attend une commande ([fiche 6](docs/formations/06-pannes-et-nouvelles-tentatives.md#la-file-des-échecs)).
 
 Ce dépôt se lit : le code d'un côté, la documentation de l'autre. Commencez par [le guide de formation](docs/formations/index.md).
 
