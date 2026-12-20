@@ -206,7 +206,7 @@ Elles sont assumées à ce niveau.
 ## Navigation dans le parcours
 
 - Niveau précédent : [symfony-junior-nv2](https://github.com/baptistedev-fullstack/symfony-junior-nv2).
-- Niveau suivant : [symfony-junior-nv4](https://github.com/baptistedev-fullstack/symfony-junior-nv4) (à venir).
+- Niveau suivant : [symfony-junior-nv4](https://github.com/baptistedev-fullstack/symfony-junior-nv4) : galerie photo, réception de fichiers sans danger et tâches planifiées.
 
 ## Licence
 
