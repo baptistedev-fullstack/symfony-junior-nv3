@@ -128,7 +128,8 @@ final class CancellationTest extends WebTestCase
             'signature fausse' => preg_replace_callback('/_hash=(.)/', static fn (array $m): string => '_hash='.('_' === $m[1] ? '-' : '_'), $link),
             'expiration modifiée' => preg_replace_callback('/_expiration=(\d+)/', static fn (array $m): string => '_expiration='.((int) $m[1] + 3600), $link),
             'expiration retirée' => preg_replace('/_expiration=\d+&?/', '', $link),
-            'autre hôte' => str_replace('rendez-vous.example.com', 'pirate.example', $link),
+            // Un hôte que le site accepte : un autre serait refusé avant la signature, avec un 400.
+            'autre hôte' => str_replace('rendez-vous.example.com', 'localhost', $link),
         };
         $this->assertNotSame($link, $changed);
 

@@ -75,7 +75,7 @@ Le lien reste valable après l'annulation. La page répond alors « Ce rendez-vo
 
 Le protocole, l'hôte et le port sont signés aussi. `http://localhost:8080` et `http://127.0.0.1:8080` mènent au même site, mais un lien signé pour le premier est refusé par le second, avec un 404.
 
-`DEFAULT_URI` doit donc être l'adresse que les visiteurs utilisent vraiment. Sur un site en ligne, ce serait par exemple `https://rendez-vous.example.com`.
+`DEFAULT_URI` doit donc être l'adresse que les visiteurs utilisent vraiment. Sur un site en ligne, ce serait par exemple `https://rendez-vous.example.com`. Son nom doit alors aussi figurer dans `SYMFONY_TRUSTED_HOSTS` ([docker.md](../docker.md#lhôte-est-contrôlé)).
 
 ### Ce que la signature ne protège pas
 

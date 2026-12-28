@@ -222,7 +222,7 @@ final class EmailTest extends WebTestCase
 
     public function testLinkUsesDefaultUriNotTheHostHeader(): void
     {
-        $this->book(server: ['HTTP_HOST' => 'pirate.example']);
+        $this->book(server: ['HTTP_HOST' => '127.0.0.1:8099']);
         $message = $this->getQueuedMessages('async')[0]->getMessage();
 
         // Le worker est un autre processus : il n'a jamais vu la requête.
@@ -233,7 +233,7 @@ final class EmailTest extends WebTestCase
 
         $email = $this->sentEmail();
         $this->assertStringStartsWith('https://rendez-vous.example.com:8443/annuler/', $this->linkOf($email));
-        $this->assertStringNotContainsString('pirate', $email->toString());
+        $this->assertStringNotContainsString('127.0.0.1', $email->toString());
     }
 
     /**

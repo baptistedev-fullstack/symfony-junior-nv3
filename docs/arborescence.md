@@ -159,6 +159,7 @@ Les fichiers `.gitignore` de `src/Controller/`, `src/Entity/`, `src/Migrations/`
 | Fichier | Rôle |
 |---|---|
 | [bootstrap.php](../tests/bootstrap.php) | Le démarrage des tests (recette) |
+| [TrustedHostsTest.php](../tests/TrustedHostsTest.php) | Un hôte inconnu est refusé, les deux noms locaux sont acceptés |
 | [object-manager.php](../tests/object-manager.php) | Ce que PHPStan lance pour connaître les types de Doctrine |
 | [AppointmentTrait.php](../tests/AppointmentTrait.php) | La création et la relecture d'un rendez-vous, et la remise à zéro des limites |
 | [FakeMailTransport.php](../tests/FakeMailTransport.php) | Le faux serveur d'email, en panne à la demande |
