@@ -236,7 +236,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/
 curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: pirate.example' http://127.0.0.1:8080/
 ```
 
-La seconde commande affiche 400. Pour servir le site sous un autre nom, ajoutez ce nom à la variable.
+La seconde commande affiche 400. Pour servir le site sous un autre nom, ajoutez ce nom à la variable, et donnez la même adresse à `DEFAULT_URI` : sinon, les liens d'annulation envoyés par email répondraient 400.
 
 ## Pannes fréquentes
 
