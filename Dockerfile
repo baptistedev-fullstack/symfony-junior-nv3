@@ -10,6 +10,12 @@ FROM dunglas/frankenphp:1.14.3-php8.5.14-trixie
 # pcntl : sans elle, le worker ne reçoit pas le signal d'arrêt, et Docker le tue au bout de 10 secondes.
 RUN install-php-extensions @composer intl zip pdo_pgsql pcntl pcov
 
+# En-têtes du noyau, venus de l'image de base : Debian en a corrigé les failles après sa construction. À retirer quand une
+# base plus récente les contient.
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends --only-upgrade linux-libc-dev \
+    && rm -rf /var/lib/apt/lists/*
+
 # HTTP simple sur le port 80, pour n'importe quel nom de domaine : l'image est jointe directement, sans proxy.
 ENV SERVER_NAME=:80
 
