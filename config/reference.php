@@ -91,7 +91,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     constructor?: string,
  *     from_callable?: CallbackType,
  * }
- * @psalm-type AliasType = string|array{
+ * @psalm-type AliasType = string|ReferenceConfigurator|array{
  *     alias: string,
  *     public?: bool,
  *     deprecated?: DeprecationType,
@@ -226,7 +226,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     },
  *     providers?: array<array{ // Default: []
  *         dsn?: scalar|Param|null,
- *         domains?: array<scalar|Param|null>,
+ *         domains?: list<scalar|Param|null>,
  *         locales?: list<scalar|Param|null>,
  *     }>,
  *     globals?: array<Param|int|string|array{ // Default: []
@@ -307,6 +307,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         middleware?: Param|string|list<Param|string|array{ // Default: []
  *             id?: scalar|Param|null, // Resolved at compile time
  *             arguments?: list<mixed>,
+ *             ...<string, mixed>
  *         }>,
  *         messages?: Param|string|list<scalar|Param|null>,
  *         unwrap_exceptions?: bool|Param, // Whether the application gets the exception of the failing handler instead of a HandlerFailedException when it dispatches a message. // Resolved at compile time // Default: false
@@ -988,6 +989,9 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  * }
  * @psalm-type TwigExtraConfig = array{
  *     cache?: bool|array{
+ *         enabled?: bool|Param, // Resolved at compile time // Default: false
+ *     },
+ *     clock?: bool|array{
  *         enabled?: bool|Param, // Resolved at compile time // Default: false
  *     },
  *     html?: bool|array{
